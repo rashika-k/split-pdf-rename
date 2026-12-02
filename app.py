@@ -1,9 +1,9 @@
 import io, re, subprocess, tempfile, zipfile
 from pathlib import Path
-import pymupdf as fitz  # PyMuPDF
+import pymupdf as fitz 
 import streamlit as st
 
-st.title("Room Document Splitter")
+st.title("Checkout Rooms")
 building = st.selectbox("Building", ["CPN2", "CPN3"])
 floor = st.selectbox("Floor", [1, 2, 3, 4])
 upload = st.file_uploader("Document", type=["pdf", "doc", "docx"])
@@ -12,15 +12,14 @@ if upload and st.button("Split"):
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / upload.name
         src.write_bytes(upload.getvalue())
-        if src.suffix.lower() != ".pdf":  # convert Word -> PDF with LibreOffice
+        if src.suffix.lower() != ".pdf":
             subprocess.run(["soffice", "--headless", "--convert-to", "pdf",
                             "--outdir", tmp, str(src)], check=True)
             src = src.with_suffix(".pdf")
         pdf = fitz.open(src)
 
-        # Walk the content top-to-bottom. Text starts a new room; images join the current room,
-        # even when the room continues onto the next page or starts mid-page.
-        groups = []  # [room_number, {page_index: [y_top, y_bottom]}]
+        
+        groups = [] 
         for i, page in enumerate(pdf):
             items = [(b[1], b[3], b[4].strip()) for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()]
             items += [(im["bbox"][1], im["bbox"][3], None) for im in page.get_image_info()]
